@@ -32,10 +32,19 @@ GASPS is a scalable and generalizable tool designed to support precision oncolog
 │   ├── TCGA_LUNG_GenomicEvent_Profile.txt # weighted file
 │   ├── TCGA_LUAD_GenomicSig_Score.txt     # calculated scores  
 ├── src/                                   # Main analysis scripts
-│   ├── model_gene_expression.R            # modeling 
-│   ├── calculate_scores.R                 # score calculation
+│   ├── model_gene_expression.r            # modeling
+│   ├── caculate_scores.r                  # bulk score calculation (single-thread)
+│   ├── calculate_scores_multi.R           # bulk score calculation (multi-thread)
+│   ├── caculate_scores_sc.R               # single-cell score calculation (Rcpp + multi-thread)
+│   ├── base5_cpp.cpp                      # C++ backend for single-cell scoring
 ├── README.md
 ```
+
+## Scoring options
+
+* **Bulk RNA-seq (single-thread):** `src/caculate_scores.r`
+* **Bulk RNA-seq (multi-thread):** `src/calculate_scores_multi.R` (uses `foreach` + `doParallel`)
+* **Single-cell RNA-seq (multi-thread):** `src/caculate_scores_sc.R` (uses `Rcpp` backend in `src/base5_cpp.cpp`)
 
 ## Citation
 If you use this work, please cite:

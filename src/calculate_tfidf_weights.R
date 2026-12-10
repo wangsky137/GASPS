@@ -25,7 +25,7 @@ tfidf_gene_weight <- function(expr, meta, cancer_label = "Epithelial cell malign
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
   usage <- paste(
-    "Usage: Rscript validation/calculate_tfidf_weights.R",
+    "Usage: Rscript src/calculate_tfidf_weights.R",
     "COUNTS.rds ANNOTATIONS.tsv WEIGHTS.rds [TARGET_LABEL] [CELL_TYPE_COLUMN]"
   )
   if (identical(args, "--help")) {

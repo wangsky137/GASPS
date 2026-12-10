@@ -2,8 +2,17 @@ library(Matrix)
 library(future.apply)
 library(Rcpp)
 
-# Load C++ code
-sourceCpp("/mount/ictr1/chenglab/xwang/R_codes/base5_cpp.cpp")
+# Load the C++ backend beside this script.
+local({
+  source_files <- Filter(is.character, lapply(sys.frames(), function(frame) frame$ofile))
+  script_path <- if (length(source_files)) {
+    tail(source_files, 1L)[[1L]]
+  } else {
+    sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  }
+  backend <- file.path(dirname(normalizePath(script_path, mustWork = TRUE)), "base5_cpp.cpp")
+  Rcpp::sourceCpp(backend, env = parent.env(environment()))
+})
 
 base5_sc_cpp <- function(data,
                          reg,

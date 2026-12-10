@@ -37,7 +37,7 @@ GASPS is a scalable and generalizable tool designed to support precision oncolog
 │   ├── calculate_scores_multi.R           # bulk score calculation (multi-thread)
 │   ├── caculate_scores_sc.R               # single-cell score calculation (Rcpp + multi-thread)
 │   ├── base5_cpp.cpp                      # C++ backend for single-cell scoring
-├── validation/                            # Cell-type-specific and spatial GASPS
+│   ├── calculate_tfidf_weights.R            # Cell-type-specific gene weights
 ├── README.md
 ```
 
@@ -47,7 +47,77 @@ GASPS is a scalable and generalizable tool designed to support precision oncolog
 * **Bulk RNA-seq (multi-thread):** `src/calculate_scores_multi.R` (uses `foreach` + `doParallel`)
 * **Single-cell RNA-seq (multi-thread):** `src/caculate_scores_sc.R` (uses `Rcpp` backend in `src/base5_cpp.cpp`)
 
-See the [cell-type-specific and spatial workflows](validation/README.md) for the TF-IDF weighting method, input files, and SpaCET comparison.
+## Cell-type-specific TF-IDF weighting for single-cell GASPS
+
+A bulk-derived GASPS signature can include genes detected across many cell
+types. In single-cell data, TF-IDF weighting emphasizes genes with high mean
+expression in the target cell type and downweights genes detected broadly
+across annotated cell types. The weight multiplies each gene's existing
+regulator weight in both the up and down profiles of every genomic event.
+
+For gene $g$, let $K$ be the number of annotated cell types and $D_g$ the
+number of those types in which the gene has a nonzero count in more than 5% of
+cells. The weights are calculated as follows.
+
+$$
+\mathrm{TF}_g = \operatorname{mean}_{c \in \mathrm{target}} x_{g,c},
+\qquad
+\mathrm{IDF}_g = \log\!\left(\frac{K+1}{D_g+1}\right),
+\qquad
+w_g = \frac{\mathrm{TF}_g\mathrm{IDF}_g}{\max_h(\mathrm{TF}_h\mathrm{IDF}_h)}.
+$$
+
+### Calculate weights
+
+Save an annotated training set's raw counts as a gene-by-cell R matrix or
+sparse matrix with unique gene symbols and cell IDs. Supply a TSV with
+`cell` and `cell_type_predicted` columns. Include the target and other cell
+types so the script can measure how broadly each gene is detected. When
+evaluating performance on held-out patients, calculate the weights using
+training patients only.
+
+```bash
+Rscript src/calculate_tfidf_weights.R training_counts.rds cell_types.tsv weights.rds
+```
+
+The default target is `Epithelial cell malignant`. To customize it, pass a
+target label and annotation column as the fourth and fifth arguments.
+
+### Apply weights and score cells
+
+Run this example from the repository root with `Matrix`, `future.apply`,
+`Rcpp`, and a C++ toolchain available. The scoring counts must use the same
+gene identifiers as the training matrix and the GASPS regulator profiles.
+
+```r
+library(Matrix)
+source("src/caculate_scores_sc.R")
+
+counts <- readRDS("scoring_counts.rds")
+weights <- readRDS("weights.rds")
+regulators <- as.matrix(read.delim(
+  "data/TCGA_LUNG_GenomicEvent_Profile.txt", row.names = 1, check.names = FALSE
+))
+
+genes <- Reduce(intersect, list(rownames(counts), rownames(regulators), names(weights)))
+weighted <- sweep(regulators[genes, , drop = FALSE], 1L, weights[genes], "*")
+weighted <- weighted[rowSums(weighted != 0) > 0, , drop = FALSE]
+stopifnot(nrow(weighted) > 0L)
+
+result <- base5_sc_cpp(
+  data = counts[rownames(weighted), , drop = FALSE],
+  reg = weighted, perm = 100, workers = 1
+)
+
+up <- grep("\\.up_NES$", colnames(result$nes), value = TRUE)
+down <- sub("\\.up_NES$", ".dn_NES", up)
+stopifnot(length(up) > 0L, all(down %in% colnames(result$nes)))
+event_scores <- result$nes[, up, drop = FALSE] - result$nes[, down, drop = FALSE]
+colnames(event_scores) <- sub("\\.up_NES$", "", up)
+```
+
+Each column in `event_scores` contains the up-profile NES minus the
+corresponding down-profile NES for one genomic event.
 
 ## Citation
 If you use this work, please cite:

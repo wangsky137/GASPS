@@ -120,6 +120,62 @@ colnames(event_scores) <- sub("\\.up_NES$", "", up)
 Each column in `event_scores` contains the up-profile NES minus the
 corresponding down-profile NES for one genomic event.
 
+## Spatial GASPS
+
+Use a raw gene-by-spot count matrix with gene symbols as rows and spot
+barcodes as columns. Choose a scoring mode based on the biological question.
+
+- **Overall spot scoring** uses the original GASPS regulator profiles to
+  summarize genomic-event expression programs across the mixture of cells in
+  each spot.
+- **Tumor-focused spot scoring** multiplies the regulator profiles by TF-IDF
+  weights learned from malignant epithelial cells in an annotated single-cell
+  reference. This emphasizes genes expressed in malignant cells and detected
+  in fewer annotated cell types. The scores still reflect the mixed expression
+  measured in each spot. Use independent tumor annotations or cell-type
+  fractions when interpreting the spatial patterns.
+
+Run the example from the repository root. For the tumor-focused mode, generate
+`weights.rds` as shown in the single-cell section and uncomment the line that
+loads it.
+
+```r
+library(Matrix)
+source("src/caculate_scores_sc.R")
+
+spots <- readRDS("spatial_counts.rds")
+regulators <- as.matrix(read.delim(
+  "data/TCGA_LUNG_GenomicEvent_Profile.txt", row.names = 1, check.names = FALSE
+))
+
+weights <- NULL                    # Overall spot scoring
+# weights <- readRDS("weights.rds") # Tumor-focused spot scoring
+
+genes <- intersect(rownames(spots), rownames(regulators))
+if (!is.null(weights)) {
+  genes <- intersect(genes, names(weights))
+  regulators <- sweep(regulators[genes, , drop = FALSE], 1L, weights[genes], "*")
+  genes <- rownames(regulators)[rowSums(regulators != 0) > 0]
+}
+stopifnot(length(genes) > 0L)
+
+set.seed(1)
+result <- base5_sc_cpp(
+  data = spots[genes, , drop = FALSE],
+  reg = regulators[genes, , drop = FALSE], perm = 100, workers = 1
+)
+up <- grep("\\.up_NES$", colnames(result$nes), value = TRUE)
+down <- sub("\\.up_NES$", ".dn_NES", up)
+stopifnot(length(up) > 0L, all(down %in% colnames(result$nes)))
+spot_scores <- result$nes[, up, drop = FALSE] - result$nes[, down, drop = FALSE]
+colnames(spot_scores) <- sub("\\.up_NES$", "", up)
+```
+
+Join the rows of `spot_scores` to spatial coordinates by spot barcode and map
+the event of interest across the tissue section. When inspecting both modes,
+label the maps by scoring mode because weighting changes the signature and its
+permutation-based normalization.
+
 ## Citation
 If you use this work, please cite:
 > Zijian Zhang, Xiang Wang, Chenyang Li, Robert Taylor Ripley, Jia Wu, Jianjun Zhang, Christopher I Amos, Chao Cheng. GASPS: A Multi-Omics Framework for Defining Genomic Aberration-Driven Signatures and Predicting Patient Outcomes in Lung Cancer (In submission)

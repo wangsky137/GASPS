@@ -84,26 +84,6 @@ sample_cells_within_strata <- function(meta, strata, max_per_stratum = 30L, seed
   unique(unlist(lapply(groups, function(cells) sample(cells, min(length(cells), max_per_stratum))), use.names = FALSE))
 }
 
-tfidf_gene_weight <- function(expr, meta, cancer_label = "Epithelial cell malignant",
-                              cell_type_col = "cell_type_predicted", min_pct = 0.05) {
-  stopifnot(ncol(expr) == nrow(meta), identical(colnames(expr), rownames(meta)))
-  cancer <- meta[[cell_type_col]] == cancer_label
-  if (!any(cancer)) stop("No malignant cells in TF-IDF training data")
-  tf <- Matrix::rowMeans(expr[, cancer, drop = FALSE])
-  cell_types <- sort(unique(meta[[cell_type_col]][!is.na(meta[[cell_type_col]])]))
-  expressed_count <- numeric(nrow(expr))
-  for (cell_type in cell_types) {
-    selected <- which(meta[[cell_type_col]] == cell_type)
-    expressed_count <- expressed_count +
-      as.numeric(Matrix::rowMeans(expr[, selected, drop = FALSE] > 0) > min_pct)
-  }
-  idf <- log((length(cell_types) + 1) / (1 + expressed_count))
-  weight <- tf * idf
-  maximum <- max(weight, na.rm = TRUE)
-  if (!is.finite(maximum) || maximum <= 0) stop("TF-IDF weights are all zero or non-finite")
-  weight / maximum
-}
-
 read_gasps_regulators <- function(path, events) {
   regulators <- data.table::fread(path, data.table = FALSE, check.names = FALSE)
   genes <- regulators[[1L]]

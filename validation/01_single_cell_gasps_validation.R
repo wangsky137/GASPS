@@ -29,6 +29,7 @@ suppressPackageStartupMessages({
   library(cluster)
 })
 source(file.path(script_dir, "gasps_validation_common.R"))
+source(file.path(script_dir, "calculate_tfidf_weights.R"))
 
 options(stringsAsFactors = FALSE, future.globals.maxSize = 200 * 1024^3)
 set.seed(20260810)

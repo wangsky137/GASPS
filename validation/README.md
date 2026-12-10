@@ -59,6 +59,24 @@ Atlas mutation labels describe the sample. Figure 1E comparisons against pooled
 wild-type cells are descriptive because cells within a donor share the same
 sample annotation.
 
+## Calculate TF-IDF weights separately
+
+To calculate weights without running the validation, save a gene-by-cell
+raw-count matrix as an RDS file and provide a TSV with `cell` and
+`cell_type_predicted` columns. Use unique gene symbols and matching cell IDs.
+Supply the cells you want to train on in the counts matrix. The script aligns
+annotations to those cells and saves a named numeric vector that spatial GASPS
+can read directly.
+
+```bash
+Rscript validation/calculate_tfidf_weights.R counts.rds cell_types.tsv weights.rds
+export GASPS_SPATIAL_WEIGHTS="$PWD/weights.rds"
+```
+
+The default target label is `Epithelial cell malignant`. To use another target
+label or annotation column, pass the label as the fourth argument and the
+column name as the fifth argument.
+
 ## Spatial analysis
 
 The spatial script requires SpaCET and mgcv. Put paired

@@ -37,6 +37,7 @@ GASPS is a scalable and generalizable tool designed to support precision oncolog
 │   ├── calculate_scores_multi.R           # bulk score calculation (multi-thread)
 │   ├── caculate_scores_sc.R               # single-cell score calculation (Rcpp + multi-thread)
 │   ├── base5_cpp.cpp                      # C++ backend for single-cell scoring
+├── validation/                            # Cell-type-specific and spatial GASPS
 ├── README.md
 ```
 
@@ -45,6 +46,8 @@ GASPS is a scalable and generalizable tool designed to support precision oncolog
 * **Bulk RNA-seq (single-thread):** `src/caculate_scores.r`
 * **Bulk RNA-seq (multi-thread):** `src/calculate_scores_multi.R` (uses `foreach` + `doParallel`)
 * **Single-cell RNA-seq (multi-thread):** `src/caculate_scores_sc.R` (uses `Rcpp` backend in `src/base5_cpp.cpp`)
+
+See the [cell-type-specific and spatial workflows](validation/README.md) for the TF-IDF weighting method, input files, and SpaCET comparison.
 
 ## Citation
 If you use this work, please cite:

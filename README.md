@@ -57,10 +57,11 @@ regulator weight in both the up and down profiles of every genomic event.
 
 For gene $g$, let $K$ be the number of annotated cell types and $D_g$ the
 number of those types in which the gene has a nonzero count in more than 5% of
-cells. The weights are calculated as follows.
+cells. Let $T$ be the set of target cells, $n_T$ its size, and $x_{g,c}$ the raw
+count for gene $g$ in cell $c$. The weights are calculated as follows.
 
 $$
-\mathrm{TF}_g = \operatorname{mean}_{c \in \mathrm{target}} x_{g,c},
+\mathrm{TF}_g = \frac{1}{n_T}\sum_{c \in T} x_{g,c},
 \qquad
 \mathrm{IDF}_g = \log\!\left(\frac{K+1}{D_g+1}\right),
 \qquad
